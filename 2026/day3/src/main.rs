@@ -1,5 +1,6 @@
 use clap::Parser;
 use std::{
+    collections::HashMap,
     fs::File,
     io::{BufRead, BufReader},
 };
@@ -11,7 +12,7 @@ struct Args {
     input: String,
 }
 
-fn find_squares(coords: Vec<Vec<usize>>) -> u32 {
+fn find_unrotated_squares(coords: Vec<Vec<usize>>) -> u32 {
     let mut num_of_squares = 0;
     for (x0, y_coord_vec) in coords.iter().enumerate() {
         for (i, &y0) in y_coord_vec.iter().enumerate() {
@@ -27,13 +28,63 @@ fn find_squares(coords: Vec<Vec<usize>>) -> u32 {
                 let looking_for = [y0, y1];
                 if looking_for.iter().all(|lf| coords[x1].contains(lf)) {
                     num_of_squares += 1;
-                    println!(
-                        "square (x0, y0) = ({}, {}); (x0, y1) = ({}, {}); (x1, y0) = ({}, {}); (x1, y1) = ({}, {});",
-                        x0, y0, x0, y1, x1, y0, x1, y1
-                    );
+                    // println!(
+                    //     "square (x0, y0) = ({}, {}); (x0, y1) = ({}, {}); (x1, y0) = ({}, {}); (x1, y1) = ({}, {});",
+                    //     x0, y0, x0, y1, x1, y0, x1, y1
+                    // );
                 }
             }
         }
+    }
+
+    return num_of_squares;
+}
+
+struct Vec2d {
+    x: i64,
+    y: i64,
+}
+
+impl Vec2d {
+    fn displacement(self, other: Self) -> Self {
+        return Self {
+            x: other.x - self.x,
+            y: other.y - self.y,
+        };
+    }
+
+    fn rotate_plus_90(self) -> Self {
+        return Self {
+            x: -self.y,
+            y: self.x,
+        };
+    }
+
+    fn rotate_minus_90(self) -> Self {
+        return Self {
+            x: self.y,
+            y: -self.x,
+        };
+    }
+
+    fn translate(self, other: Self) -> Self {
+        return Self {
+            x: self.x + other.x,
+            y: self.y + other.y,
+        };
+    }
+}
+
+/// rotated squares are defined by 2 points
+/// a (x0, y0) => upper right
+/// b (x1, y1) => upper left
+///
+fn find_rotated_squares(pts: Vec<Vec2d>, pts_idx: HashMap<i64, i64>) -> u32 {
+    let mut num_of_squares = 0;
+
+    // for all pairs of points
+    for (i, p1) in pts.iter().enumerate() {
+        for p2 in pts[i..].iter() {}
     }
 
     return num_of_squares;
@@ -48,6 +99,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let reader = BufReader::new(file);
 
     let mut coords: Vec<Vec<usize>> = Vec::new();
+    let mut pts: Vec<Vec2d> = Vec::new();
+    let mut pts_idx: HashMap<i64, i64> = HashMap::new();
 
     for (i, line) in reader.lines().enumerate() {
         let line_string = line?;
@@ -55,12 +108,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for (j, symb) in line_string.chars().enumerate() {
             if symb == '#' {
                 coords[i].push(j as usize);
+                pts.push(Vec2d {
+                    x: i as i64,
+                    y: j as i64,
+                });
+                pts_idx.insert(i as i64, j as i64);
             }
         }
     }
 
-    let num_of_squares = find_squares(coords);
-    println!("num of squares {}", num_of_squares);
+    let num_of_squares = find_unrotated_squares(coords);
+    println!("num of unrotated squares {}", num_of_squares);
+
+    let num_of_squares = find_rotated_squares(pts, pts_idx);
+    println!("num of all squares {}", num_of_squares);
 
     Ok(())
 }
